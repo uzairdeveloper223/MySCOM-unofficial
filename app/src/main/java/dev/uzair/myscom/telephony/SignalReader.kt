@@ -58,11 +58,15 @@ object SignalReader {
             runCatching { manager.createForSubscriptionId(it.subscriptionId) }.getOrNull()
         } ?: manager
 
-        // level and cellSignalStrengths only exist from Android 10.
-        val strength = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            runCatching { tm.signalStrength }.getOrNull()
-        } else {
-            null
+        // signalStrength, level and cellSignalStrengths only exist from Android 10.
+        // Keep every one of those calls inside the version check so lint can see
+        // they are unreachable below API 29.
+        var bars: Int? = null
+        var dbm: Int? = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val strength = runCatching { tm.signalStrength }.getOrNull()
+            bars = strength?.level
+            dbm = strength?.cellSignalStrengths?.firstOrNull()?.dbm
         }
 
         return SignalSnapshot(
@@ -70,8 +74,8 @@ object SignalReader {
                 ?.takeIf { it.isNotBlank() }
                 ?: runCatching { tm.simOperatorName }.getOrNull().orEmpty().ifBlank { "No network" },
             networkType = networkNames[tm.dataNetworkType] ?: describe(tm.dataNetworkType),
-            bars = strength?.level,
-            dbm = strength?.cellSignalStrengths?.firstOrNull()?.dbm,
+            bars = bars,
+            dbm = dbm,
             dataState = dataStateLabel(tm.dataState),
             roaming = runCatching { tm.isNetworkRoaming }.getOrDefault(false),
             simLabel = line?.label,

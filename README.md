@@ -6,6 +6,8 @@
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin 2.0](https://img.shields.io/badge/Kotlin-2.0-7f52ff?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
+**[Website and download →](https://uzairdeveloper223.github.io/MySCOM-unofficial/)**
+
 SCOM (SCO) is the telecom operator in Azad Jammu & Kashmir and Gilgit-Baltistan.
 To check a prepaid line you dial `*125#`, and the network sends an SMS from
 `1234`. The SMS contains the balance and every active bundle in one dense block:
@@ -30,9 +32,9 @@ support it. The app does not buy packages, send credit, or ask for an account.
 |---|---|
 | ![Home](docs/screenshots/home.png) | ![Packages](docs/screenshots/packages.png) |
 
-| History | Settings |
-|---|---|
-| ![History](docs/screenshots/history.png) | ![Settings](docs/screenshots/settings.png) |
+| History | Tools | Settings |
+|---|---|---|
+| ![History](docs/screenshots/history.png) | ![Tools](docs/screenshots/tools.png) | ![Settings](docs/screenshots/settings.png) |
 
 Dark mode follows the system, the app setting, or Android's dynamic colour:
 
