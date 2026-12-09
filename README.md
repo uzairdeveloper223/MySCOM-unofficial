@@ -97,6 +97,12 @@ You need JDK 17 or newer and Android SDK 35.
 
 The APK ends up in `app/build/outputs/apk/debug/`.
 
+Release builds use a signing key kept outside the repository and configured
+through GitHub secrets; see [docs/RELEASING.md](docs/RELEASING.md). A release
+APK should show `CN=Uzair Mughal, OU=MySCOM` in `apksigner verify` — a
+`CN=Android Debug` signer means the secrets were missing and the build is only a
+preview.
+
 ## Package data
 
 The catalogue comes from [scom.com.pk](https://scom.com.pk/packages/), an
