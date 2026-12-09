@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
+  <!-- MySCOM (Unofficial) — "Signal S" -->
+  <rect width="108" height="108" rx="24" fill="#0B3D2E"/>
+  <path d="M72 38 C72 27 63 22 54 22 C44 22 36 28 36 37 C36 47 45 50 54 52 C63 54 72 57 72 67 C72 77 64 84 54 84 C44 84 36 79 36 70"
+        fill="none" stroke="#F4FBF7" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="72" cy="38" r="4.2" fill="#F2B33D"/>
+</svg>

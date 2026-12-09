@@ -1,0 +1,11 @@
+{
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "apkUrl": "https://github.com/uzairdeveloper223/MySCOM-unofficial/releases/latest",
+  "releaseUrl": "https://github.com/uzairdeveloper223/MySCOM-unofficial/releases",
+  "notes": "M0 preview. Screens and navigation only; live USSD and SMS parsing are next.",
+  "publishedAt": "2026-12-09T00:00:00Z",
+  "mandatory": false,
+  "sha256": null,
+  "channel": "source"
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Usage ring: 28.5r, 5.5 stroke, 60° gap at the top -->
+    <path
+        android:pathData="M68.3,30.3 A28.5,28.5 0 1 1 39.7,30.3"
+        android:fillColor="#00000000"
+        android:strokeColor="#5FD3AE"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round" />
+
+    <!-- Karakoram ridge -->
+    <path
+        android:pathData="M32,74 L46,50 L54,62 L64,44 L78,74 Z"
+        android:fillColor="#F4FBF7" />
+
+    <!-- Signal sun -->
+    <path
+        android:pathData="M54,21 A3,3 0 1 0 54,27 A3,3 0 1 0 54,21 Z"
+        android:fillColor="#F2B33D" />
+</vector>

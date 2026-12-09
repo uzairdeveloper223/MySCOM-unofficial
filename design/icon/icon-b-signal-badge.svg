@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
+  <!-- MySCOM (Unofficial) — "Signal Badge" -->
+  <rect width="108" height="108" rx="24" fill="#0B3D2E"/>
+  <circle cx="54" cy="56" r="33" fill="#5FD3AE"/>
+  <!-- mountain cut out of the badge -->
+  <path d="M29 77 L45 49 L53 61 L64 40 L82 77 Z" fill="#0B3D2E"/>
+  <!-- signal sun -->
+  <circle cx="54" cy="20" r="4.2" fill="#F2B33D"/>
+</svg>

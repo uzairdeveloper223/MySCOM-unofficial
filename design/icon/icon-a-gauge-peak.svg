@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
+  <!-- MySCOM (Unofficial) — "Gauge Peak" -->
+  <rect width="108" height="108" rx="24" fill="#0B3D2E"/>
+  <!-- usage ring, 60° gap at top, content kept inside the 66dp adaptive safe zone -->
+  <path d="M68.3 30.3 A28.5 28.5 0 1 1 39.7 30.3"
+        fill="none" stroke="#5FD3AE" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Karakoram ridge -->
+  <path d="M32 74 L46 50 L54 62 L64 44 L78 74 Z" fill="#F4FBF7"/>
+  <!-- signal sun in the ring gap -->
+  <circle cx="54" cy="24" r="3" fill="#F2B33D"/>
+</svg>

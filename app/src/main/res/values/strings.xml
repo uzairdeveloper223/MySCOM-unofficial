@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MySCOM</string>
+    <string name="unofficial">Unofficial</string>
+    <string name="unofficial_disclaimer">Unofficial app. Not affiliated with, endorsed by, or supported by SCO / SCOM.</string>
+</resources>
