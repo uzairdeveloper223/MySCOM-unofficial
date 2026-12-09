@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val appVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 10
+val appVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 10000
 val appVersionName = providers.gradleProperty("versionName").orNull ?: "1.0.0"
 val keystorePath = System.getenv("KEYSTORE_PATH")
 val keystoreFile = keystorePath?.let { file(it) }
