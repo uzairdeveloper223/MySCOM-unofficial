@@ -122,8 +122,9 @@ The icon is a mountain inside a usage ring, with a small gold dot in the gap.
 It is original artwork and stays readable at 48 px. SCO's logo is only kept as a
 reference in `docs/assets/` and is not part of the app identity.
 
-Fonts: Sora for display and numbers, Inter for body once they are bundled. M0
-uses the system sans. Urdu will use Noto Nastaliq or the system fallback.
+Fonts: Sora for display and numbers, Inter for body once they are bundled. The
+current build uses the system sans. Urdu will use Noto Nastaliq or the system
+fallback.
 
 Motion is short springs, a number roll-up and an arc sweep. Nothing loops, and
 reduced-motion settings are respected.
@@ -159,16 +160,24 @@ to stop using an endpoint or a mark, we stop.
 
 **M0, done.** Repo, Gradle, theme, navigation, icon, demo screens, debug build.
 
-**M1, data.** Telephony, SMS receiver, parser, Room, history. Done when a real
-`*125#` on the OnePlus produces a snapshot and the parser tests pass.
+**M1, done.** Telephony, SMS receiver, USSD trigger, parser, Room, history.
+Verified on the OnePlus 8T: the device test imports the real `1234` message,
+parses it, saves it through Room and reads it back.
 
-**M2, home.** Real dashboard, usage detail, onboarding, empty states, dark mode,
-accessibility pass.
+**M2, mostly done.** Real dashboard, onboarding, raw-message viewer, empty
+states, dark mode and the theme switch in Settings. An accessibility pass and
+per-bundle usage detail remain.
 
-**M3, packages.** Seed, daily refresh, filters, detail, attribution.
+**M3, done.** Bundled seed, daily refresh, search, filters, detail sheet,
+attribution and copy-code. The catalogue keeps 32 single SCOM offers and drops
+roundup articles and other networks.
 
-**M4, daily use.** Widgets, Quick Settings tile, notifications, Urdu, share card,
-backup and export.
+**M4, mostly done.** Share balance as text, JSON history export and restore,
+tap-to-copy package codes, launcher shortcuts, the home-screen widget and the
+Quick Settings tile are in. Alerts are real: a low balance notice after a check
+and a daily 09:00 expiry reminder, both off until turned on in Settings. Checked
+on the OnePlus 8T, including a real low balance notification at Rs 49.1 and a
+restore that correctly skipped the existing rows. Urdu remains.
 
 **M5, measure.** Speed test, Android data usage, signal info, package calculator.
 
