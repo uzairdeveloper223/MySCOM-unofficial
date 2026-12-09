@@ -3,4 +3,20 @@
     <string name="app_name">MySCOM</string>
     <string name="unofficial">Unofficial</string>
     <string name="unofficial_disclaimer">Unofficial app. Not affiliated with, endorsed by, or supported by SCO / SCOM.</string>
+    <string name="shortcut_check_short">Check balance</string>
+    <string name="shortcut_check_long">Send *125# and read the reply</string>
+    <string name="shortcut_packages_short">Packages</string>
+    <string name="shortcut_packages_long">Browse the SCOM package catalogue</string>
+    <string name="shortcut_history_short">History</string>
+    <string name="shortcut_history_long">Open past balance checks</string>
+    <string name="widget_name">SCOM balance</string>
+    <string name="widget_description">Latest balance and allowances from *125#, with a check button.</string>
+    <string name="tile_check">Check balance</string>
+    <string name="tile_subtitle">SCOM · *125#</string>
+    <string name="tile_checking">Checking…</string>
+    <string name="tile_done">Done · open app</string>
+    <string name="tile_needs_app">Needs the app</string>
+    <string name="settings_widget_title">Home screen widget</string>
+    <string name="settings_widget_subtitle">Pin the balance card to your home screen</string>
+    <string name="settings_widget_unsupported">This launcher does not support pinning widgets.</string>
 </resources>

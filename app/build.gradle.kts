@@ -2,10 +2,11 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
-val appVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 1
-val appVersionName = providers.gradleProperty("versionName").orNull ?: "0.1.0"
+val appVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 10
+val appVersionName = providers.gradleProperty("versionName").orNull ?: "1.0.0"
 val keystorePath = System.getenv("KEYSTORE_PATH")
 val keystoreFile = keystorePath?.let { file(it) }
 
@@ -75,6 +76,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.glance.appwidget)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
@@ -84,6 +89,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
 
     testImplementation(libs.junit)
+    // The Android org.json classes are stubs in local unit tests.
+    testImplementation(libs.json)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

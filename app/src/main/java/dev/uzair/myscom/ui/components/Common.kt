@@ -1,6 +1,7 @@
 package dev.uzair.myscom.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,19 +98,37 @@ fun Pill(
 }
 
 @Composable
-fun CodeChip(code: String, modifier: Modifier = Modifier) {
+fun CodeChip(
+    code: String,
+    modifier: Modifier = Modifier,
+    onCopy: (() -> Unit)? = null,
+) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.then(
+            if (onCopy != null) Modifier.clickable(onClick = onCopy) else Modifier,
+        ),
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.primary,
     ) {
-        Text(
-            text = code,
+        Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontFamily = FontFamily.Monospace,
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = code,
+                style = MaterialTheme.typography.labelLarge,
+                fontFamily = FontFamily.Monospace,
+            )
+            if (onCopy != null) {
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "COPY",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
     }
 }
 

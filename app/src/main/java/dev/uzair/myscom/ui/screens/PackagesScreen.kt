@@ -1,5 +1,10 @@
 package dev.uzair.myscom.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,147 +15,75 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.uzair.myscom.data.model.TelecomPackage
+import dev.uzair.myscom.ui.PackagesViewModel
 import dev.uzair.myscom.ui.components.CodeChip
 import dev.uzair.myscom.ui.components.Pill
-import dev.uzair.myscom.ui.components.SectionHeader
 import dev.uzair.myscom.ui.components.UnofficialBadge
-
-private data class DemoPackage(
-    val title: String,
-    val kind: String,
-    val data: String?,
-    val minutes: String?,
-    val sms: String?,
-    val price: String,
-    val perGb: String?,
-    val validity: String,
-    val code: String,
-    val bestValue: Boolean = false,
-)
-
-private val demoPackages = listOf(
-    DemoPackage(
-        title = "Monthly Data Max",
-        kind = "Internet",
-        data = "50 GB",
-        minutes = null,
-        sms = null,
-        price = "1,049",
-        perGb = "Rs 21 / GB",
-        validity = "30 days",
-        code = "*3052#",
-        bestValue = true,
-    ),
-    DemoPackage(
-        title = "Monthly Ultra",
-        kind = "Hybrid",
-        data = "200 GB",
-        minutes = "20,000",
-        sms = "2,000",
-        price = "1,699",
-        perGb = "Rs 8.5 / GB",
-        validity = "30 days",
-        code = "*200#",
-        bestValue = true,
-    ),
-    DemoPackage(
-        title = "Weekly 6 GB",
-        kind = "Internet",
-        data = "6 GB",
-        minutes = null,
-        sms = null,
-        price = "180",
-        perGb = "Rs 30 / GB",
-        validity = "7 days",
-        code = "*751#",
-    ),
-    DemoPackage(
-        title = "Weekly Premium",
-        kind = "Hybrid",
-        data = "75 GB",
-        minutes = "7,500",
-        sms = "7,500",
-        price = "499",
-        perGb = "Rs 6.7 / GB",
-        validity = "7 days",
-        code = "*75#",
-    ),
-    DemoPackage(
-        title = "Daily YouTube",
-        kind = "Internet",
-        data = "2 GB",
-        minutes = null,
-        sms = null,
-        price = "17",
-        perGb = "Rs 8.5 / GB",
-        validity = "1 day",
-        code = "*198#",
-    ),
-    DemoPackage(
-        title = "Daily Plus Call",
-        kind = "Calls",
-        data = null,
-        minutes = "500",
-        sms = "500",
-        price = "30",
-        perGb = null,
-        validity = "1 day",
-        code = "*182#",
-    ),
-    DemoPackage(
-        title = "Weekly SMS",
-        kind = "SMS",
-        data = null,
-        minutes = null,
-        sms = "1,500",
-        price = "15",
-        perGb = null,
-        validity = "7 days",
-        code = "*1500#",
-    ),
-    DemoPackage(
-        title = "Monthly Call Plus",
-        kind = "Calls",
-        data = null,
-        minutes = "1,500",
-        sms = "5,000",
-        price = "330",
-        perGb = null,
-        validity = "30 days",
-        code = "*3081#",
-    ),
-)
+import dev.uzair.myscom.util.Formatters
+import java.util.Locale
 
 private val filters = listOf("All", "Internet", "Hybrid", "Calls", "SMS")
 
 @Composable
-fun PackagesScreen() {
-    var selectedFilter by remember { mutableStateOf("All") }
-    val visible = if (selectedFilter == "All") {
-        demoPackages
-    } else {
-        demoPackages.filter { it.kind == selectedFilter }
+fun PackagesScreen(vm: PackagesViewModel = viewModel()) {
+    val state by vm.state.collectAsState()
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("All") }
+    var selected by remember { mutableStateOf<TelecomPackage?>(null) }
+
+    val visible = state.packages.filter { pkg ->
+        val matchesFilter = filter == "All" || pkg.kindLabel == filter
+        val matchesQuery = query.isBlank() ||
+            pkg.title.contains(query, ignoreCase = true) ||
+            pkg.code.contains(query)
+        matchesFilter && matchesQuery
     }
+
+    val bestPerGb = state.packages.mapNotNull { it.pricePerGb }.minOrNull()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -158,22 +91,61 @@ fun PackagesScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Packages",
-                            style = MaterialTheme.typography.headlineMedium,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Packages",
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(
+                        text = "${state.packages.size} offers · ${state.source}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    onClick = vm::refresh,
+                    enabled = !state.refreshing,
+                ) {
+                    if (state.refreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
                         )
-                        Text(
-                            text = "Public catalogue · verify on *111#",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = "Refresh catalogue",
                         )
                     }
-                    UnofficialBadge()
                 }
+                UnofficialBadge()
             }
+        }
+
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("Search a package or code") },
+                leadingIcon = {
+                    Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+                },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Clear search",
+                            )
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            )
         }
 
         item {
@@ -183,11 +155,11 @@ fun PackagesScreen() {
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                filters.forEach { filter ->
+                filters.forEach { option ->
                     FilterChip(
-                        selected = selectedFilter == filter,
-                        onClick = { selectedFilter = filter },
-                        label = { Text(filter) },
+                        selected = filter == option,
+                        onClick = { filter = option },
+                        label = { Text(option) },
                         shape = RoundedCornerShape(50),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -199,8 +171,58 @@ fun PackagesScreen() {
             }
         }
 
-        items(visible) { pkg ->
-            PackageCard(pkg)
+        if (state.error != null) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ) {
+                    Text(
+                        text = state.error.orEmpty(),
+                        modifier = Modifier.padding(14.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+
+        if (state.packages.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text(
+                            text = if (state.refreshing) "Loading packages…" else "No catalogue yet",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (state.refreshing) {
+                                "Fetching the public list from scom.com.pk."
+                            } else {
+                                "Connect to the internet and tap refresh. The bundled copy is " +
+                                    "used when the site is unreachable."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        items(visible, key = { it.id }) { pkg ->
+            PackageCard(
+                pkg = pkg,
+                isBestValue = bestPerGb != null &&
+                    pkg.pricePerGb != null &&
+                    kotlin.math.abs(pkg.pricePerGb!! - bestPerGb) < 0.5,
+                onClick = { selected = pkg },
+                onCopy = { copyCode(context, pkg.code) },
+            )
         }
 
         item {
@@ -209,26 +231,60 @@ fun PackagesScreen() {
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    SectionHeader(
-                        title = "Where this comes from",
-                        subtitle = "scom.com.pk, an independent guide, not SCO",
-                    )
-                    Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Prices and codes change often. The app caches this " +
-                            "catalogue and never buys anything. Confirm before subscribing.",
+                        text = "Where this comes from",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "scom.com.pk, an independent guide. It is not SCO's data. " +
+                            "Prices and codes change without notice, so confirm on *111# " +
+                            "before subscribing. The app never buys anything.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = { uriHandler.openUri("https://scom.com.pk/packages/") }) {
+                        Text("Open the source")
+                    }
                 }
             }
         }
+
+        item {
+            Text(
+                text = if (state.lastUpdated == null) {
+                    "Bundled copy. Tap refresh for the latest list."
+                } else {
+                    "Updated ${Formatters.dateTime(java.time.Instant.ofEpochMilli(state.lastUpdated!!))}"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    selected?.let { pkg ->
+        PackageDetailDialog(
+            pkg = pkg,
+            onDismiss = { selected = null },
+            onCopy = { copyCode(context, pkg.code) },
+            onOpenSource = { uriHandler.openUri(pkg.url.ifBlank { "https://scom.com.pk/packages/" }) },
+        )
     }
 }
 
 @Composable
-private fun PackageCard(pkg: DemoPackage) {
+private fun PackageCard(
+    pkg: TelecomPackage,
+    isBestValue: Boolean,
+    onClick: () -> Unit,
+    onCopy: () -> Unit,
+) {
     Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -237,7 +293,11 @@ private fun PackageCard(pkg: DemoPackage) {
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp),
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -245,17 +305,18 @@ private fun PackageCard(pkg: DemoPackage) {
                         Text(
                             text = pkg.title,
                             style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (pkg.bestValue) {
+                        if (isBestValue) {
                             Pill(
-                                text = "BEST VALUE",
+                                text = "BEST / GB",
                                 container = MaterialTheme.colorScheme.tertiaryContainer,
                                 content = MaterialTheme.colorScheme.onTertiaryContainer,
                             )
                         }
                     }
                     Text(
-                        text = "${pkg.validity} · ${pkg.kind}",
+                        text = "${pkg.validity} · ${pkg.kindLabel}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -263,13 +324,13 @@ private fun PackageCard(pkg: DemoPackage) {
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "Rs ${pkg.price}",
+                        text = "Rs ${Formatters.money(pkg.price)}",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
-                    if (pkg.perGb != null) {
+                    pkg.pricePerGb?.let { value ->
                         Text(
-                            text = pkg.perGb,
+                            text = String.format(Locale.US, "Rs %.0f / GB", value),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -279,23 +340,121 @@ private fun PackageCard(pkg: DemoPackage) {
 
             Spacer(Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pkg.data?.let { Pill(text = it) }
-                pkg.minutes?.let { Pill(text = "$it min") }
-                pkg.sms?.let { Pill(text = "$it SMS") }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
+                if (pkg.dataMb > 0) Pill(text = Formatters.dataText(pkg.dataMb))
+                if (pkg.onNetMinutes > 0) {
+                    Pill(text = "${Formatters.compact(pkg.onNetMinutes.toLong())} on-net")
+                }
+                if (pkg.offNetMinutes > 0) {
+                    Pill(text = "${Formatters.compact(pkg.offNetMinutes.toLong())} other")
+                }
+                if (pkg.sms > 0) {
+                    Pill(text = "${Formatters.compact(pkg.sms.toLong())} SMS")
+                }
             }
 
             Spacer(Modifier.height(14.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Activation",
+                    text = "Tap code to copy",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.weight(1f))
-                CodeChip(code = pkg.code)
+                CodeChip(code = pkg.code, onCopy = onCopy)
             }
         }
     }
+}
+
+@Composable
+private fun PackageDetailDialog(
+    pkg: TelecomPackage,
+    onDismiss: () -> Unit,
+    onCopy: () -> Unit,
+    onOpenSource: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(pkg.title) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = "Rs ${Formatters.money(pkg.price)}",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = pkg.validity,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
+
+                DetailRow("Type", pkg.kindLabel)
+                if (pkg.dataMb > 0) DetailRow("Data", Formatters.dataText(pkg.dataMb))
+                if (pkg.onNetMinutes > 0) {
+                    DetailRow("On-net", "${Formatters.compact(pkg.onNetMinutes.toLong())} min")
+                }
+                if (pkg.offNetMinutes > 0) {
+                    DetailRow("Other network", "${Formatters.compact(pkg.offNetMinutes.toLong())} min")
+                }
+                if (pkg.sms > 0) DetailRow("SMS", Formatters.compact(pkg.sms.toLong()))
+                pkg.pricePerGb?.let {
+                    DetailRow("Price per GB", String.format(Locale.US, "Rs %.0f", it))
+                }
+                DetailRow("Activation", pkg.code)
+
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Confirm the price and code on *111# before subscribing. This app " +
+                        "does not buy or activate anything.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onOpenSource) { Text("Open the source page") }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCopy) { Text("Copy code") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+private fun copyCode(context: Context, code: String) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java)
+    clipboard?.setPrimaryClip(ClipData.newPlainText("SCOM code", code))
+    Toast.makeText(context, "Code copied", Toast.LENGTH_SHORT).show()
 }

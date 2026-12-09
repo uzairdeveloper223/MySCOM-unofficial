@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="check_balance"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_check_short"
+        android:shortcutLongLabel="@string/shortcut_check_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="dev.uzair.myscom.MainActivity"
+            android:targetPackage="dev.uzair.myscom">
+            <extra
+                android:name="destination"
+                android:value="home" />
+            <extra
+                android:name="check_balance"
+                android:value="true" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="packages"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_packages_short"
+        android:shortcutLongLabel="@string/shortcut_packages_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="dev.uzair.myscom.MainActivity"
+            android:targetPackage="dev.uzair.myscom">
+            <extra
+                android:name="destination"
+                android:value="packages" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="history"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_history_short"
+        android:shortcutLongLabel="@string/shortcut_history_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="dev.uzair.myscom.MainActivity"
+            android:targetPackage="dev.uzair.myscom">
+            <extra
+                android:name="destination"
+                android:value="history" />
+        </intent>
+    </shortcut>
+
+</shortcuts>

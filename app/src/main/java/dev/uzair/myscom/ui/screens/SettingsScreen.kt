@@ -1,5 +1,11 @@
 package dev.uzair.myscom.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Notifications
@@ -24,19 +31,24 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,19 +57,107 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import dev.uzair.myscom.BuildConfig
+import dev.uzair.myscom.R
+import dev.uzair.myscom.alerts.ReminderScheduler
+import dev.uzair.myscom.data.SnapshotRepository
+import dev.uzair.myscom.settings.AppSettings
+import dev.uzair.myscom.settings.ThemeMode
+import dev.uzair.myscom.telephony.SimManager
 import dev.uzair.myscom.ui.components.SectionHeader
 import dev.uzair.myscom.ui.components.UnofficialBadge
 import dev.uzair.myscom.update.UpdateManager
 import dev.uzair.myscom.update.UpdateState
+import dev.uzair.myscom.widget.BalanceWidgetReceiver
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val updateState by UpdateManager.state.collectAsState()
-    var lowBalance by remember { mutableStateOf(false) }
-    var expiryReminders by remember { mutableStateOf(false) }
+    val settings = remember { AppSettings.get(context) }
+    val appearance by settings.appearance.collectAsState()
+    val repo = remember { SnapshotRepository(context) }
+    val scope = rememberCoroutineScope()
+    var simLabel by remember { mutableStateOf<String?>(null) }
+    var showThemeDialog by remember { mutableStateOf(false) }
+    val alerts by settings.alerts.collectAsState()
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = runCatching {
+                    val json = repo.exportJson()
+                    context.contentResolver.openOutputStream(uri)
+                        ?.bufferedWriter()
+                        ?.use { it.write(json) }
+                        ?: error("Could not open the file")
+                }.isSuccess
+                Toast.makeText(
+                    context,
+                    if (ok) "History exported" else "Could not export history",
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        simLabel = SimManager(context).preferred()?.label
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val message = runCatching {
+                    val text = context.contentResolver.openInputStream(uri)
+                        ?.bufferedReader()
+                        ?.use { it.readText() }
+                        ?: error("Could not open that file.")
+                    repo.importJson(text).summary
+                }.getOrElse { it.message ?: "That file could not be restored." }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    var pendingAlert by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val notificationPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val apply = pendingAlert
+        pendingAlert = null
+        if (granted) {
+            apply?.invoke()
+        } else {
+            Toast.makeText(
+                context,
+                "Notifications are blocked for this app, so alerts cannot show.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+    val askNotifications: (() -> Unit) -> Unit = { enable ->
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            pendingAlert = enable
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            enable()
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -122,7 +222,7 @@ fun SettingsScreen() {
                 SettingsRow(
                     icon = Icons.Filled.Phone,
                     title = "SIM",
-                    subtitle = "Auto-detect SCOM · 410-05",
+                    subtitle = simLabel ?: "Not detected · grant phone permission",
                 )
                 Divider()
                 SettingsRow(
@@ -147,16 +247,32 @@ fun SettingsScreen() {
             SettingsCard {
                 SwitchRow(
                     title = "Low balance alert",
-                    subtitle = "When balance drops below Rs 50",
-                    checked = lowBalance,
-                    onCheckedChange = { lowBalance = it },
+                    subtitle = "Notify when a check reads less than Rs ${alerts.lowBalanceThreshold}",
+                    checked = alerts.lowBalance,
+                    onCheckedChange = { on ->
+                        if (on) {
+                            askNotifications { settings.setLowBalanceAlert(true) }
+                        } else {
+                            settings.setLowBalanceAlert(false)
+                        }
+                    },
                 )
                 Divider()
                 SwitchRow(
                     title = "Expiry reminders",
-                    subtitle = "One day before a bundle expires",
-                    checked = expiryReminders,
-                    onCheckedChange = { expiryReminders = it },
+                    subtitle = "One day before a bundle expires, at 09:00",
+                    checked = alerts.expiryReminders,
+                    onCheckedChange = { on ->
+                        if (on) {
+                            askNotifications {
+                                settings.setExpiryReminders(true)
+                                ReminderScheduler.sync(context)
+                            }
+                        } else {
+                            settings.setExpiryReminders(false)
+                            ReminderScheduler.sync(context)
+                        }
+                    },
                 )
             }
         }
@@ -168,14 +284,77 @@ fun SettingsScreen() {
                 SettingsRow(
                     icon = Icons.Filled.Settings,
                     title = "Theme",
-                    subtitle = "Follow system",
+                    subtitle = appearance.themeMode.label,
+                    value = appearance.themeMode.label,
+                    onClick = { showThemeDialog = true },
+                )
+                Divider()
+                SwitchRow(
+                    title = "Dynamic colour",
+                    subtitle = "Use the wallpaper palette (Android 12 and newer)",
+                    checked = appearance.dynamicColor,
+                    onCheckedChange = settings::setDynamicColor,
+                )
+            }
+        }
+
+        item { SectionHeader(title = "Home screen") }
+
+        item {
+            SettingsCard {
+                SettingsRow(
+                    icon = Icons.Filled.Home,
+                    title = "Balance widget",
+                    subtitle = "Pin the balance card and check button",
+                    onClick = {
+                        scope.launch {
+                            val pinned = runCatching {
+                                GlanceAppWidgetManager(context)
+                                    .requestPinGlanceAppWidget(BalanceWidgetReceiver::class.java)
+                            }.getOrDefault(false)
+                            if (!pinned) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.settings_widget_unsupported),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                        }
+                    },
                 )
                 Divider()
                 SettingsRow(
-                    icon = Icons.Filled.Settings,
-                    title = "Dynamic colour",
-                    subtitle = "Use the wallpaper palette",
-                    value = "Off",
+                    icon = Icons.Filled.Phone,
+                    title = "Quick Settings tile",
+                    subtitle = "Edit the shade and add Check balance",
+                )
+            }
+        }
+
+        item { SectionHeader(title = "Your data") }
+
+        item {
+            SettingsCard {
+                SettingsRow(
+                    icon = Icons.Filled.Share,
+                    title = "Export history",
+                    subtitle = "Save every check as a JSON file",
+                    onClick = {
+                        exportLauncher.launch("myscom-history-${LocalDate.now()}.json")
+                    },
+                )
+                Divider()
+                SettingsRow(
+                    icon = Icons.Filled.Refresh,
+                    title = "Restore from backup",
+                    subtitle = "Add checks from a JSON export",
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                )
+                Divider()
+                SettingsRow(
+                    icon = Icons.Filled.Info,
+                    title = "Local only",
+                    subtitle = "The backup goes wherever you pick, nowhere else",
                 )
             }
         }
@@ -253,6 +432,55 @@ fun SettingsScreen() {
             )
         }
     }
+
+    if (showThemeDialog) {
+        ThemeDialog(
+            current = appearance.themeMode,
+            onSelect = {
+                settings.setThemeMode(it)
+                showThemeDialog = false
+            },
+            onDismiss = { showThemeDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun ThemeDialog(
+    current: ThemeMode,
+    onSelect: (ThemeMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Theme") },
+        text = {
+            Column {
+                ThemeMode.entries.forEach { mode ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(mode) }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = mode == current,
+                            onClick = { onSelect(mode) },
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = mode.label,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
 }
 
 @Composable
